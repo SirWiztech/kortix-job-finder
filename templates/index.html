@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_title }} — Smart Lead Generation for Businesses</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+  <!-- ─── NAV ─────────────────────────────────────────────────────── -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <i data-lucide="target" class="brand-icon"></i>
+        <span class="brand-text">Facebook <strong>Customer Finder</strong></span>
+        <span class="brand-tag">BETA</span>
+      </div>
+      <div class="nav-right">
+        <span class="nav-pill"><i data-lucide="zap" class="pill-icon"></i> Lead Generation Engine</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">
+          <i id="theme-icon" class="theme-icon" data-lucide="moon"></i>
+          <span id="theme-label">Dark</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-shell">
+
+    <!-- ─── HERO ───────────────────────────────────────────────────── -->
+    <section class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Trusted by Businesses Worldwide
+      </div>
+      <h1 class="hero-title">
+        Your Customers Are<br>
+        <span class="gradient-text">Already Looking for You.</span>
+      </h1>
+      <p class="hero-subtitle">
+        Stop wasting money on cold calls and ads that don't convert.
+        People are actively posting their needs in Facebook groups right now —
+        and this tool finds them automatically.
+      </p>
+
+      <div class="hero-cta-row">
+        <a href="#search-panel" class="btn btn-primary btn-lg hero-cta">
+          <i data-lucide="rocket" class="btn-icon"></i> Start Finding Customers
+        </a>
+        <div class="hero-trust">
+          <div class="trust-avatars">
+            <div class="trust-avatar" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6);">S</div>
+            <div class="trust-avatar" style="background: linear-gradient(135deg, #f97316, #ef4444);">M</div>
+            <div class="trust-avatar" style="background: linear-gradient(135deg, #22c55e, #16a34a);">K</div>
+          </div>
+          <span class="trust-text">500+ businesses discovering leads daily</span>
+        </div>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric">
+          <span class="metric-value" id="metric-leads">0</span>
+          <span class="metric-label">Leads Found</span>
+        </div>
+        <div class="metric-divider"></div>
+        <div class="metric">
+          <span class="metric-value" id="metric-groups">0</span>
+          <span class="metric-label">Groups Scanned</span>
+        </div>
+        <div class="metric-divider"></div>
+        <div class="metric">
+          <span class="metric-value" id="metric-runs">0</span>
+          <span class="metric-label">Searches Run</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── PAIN POINTS ────────────────────────────────────────────── -->
+    <section class="pain-section">
+      <div class="pain-header">
+        <h2 class="section-title">Sound Familiar?</h2>
+        <p class="section-subtitle">Most businesses waste hours finding customers the hard way.</p>
+      </div>
+      <div class="pain-grid">
+        <div class="pain-card">
+          <div class="pain-icon-wrap pain-icon-red">
+            <i data-lucide="phone-off"></i>
+          </div>
+          <h3>Cold Calling Fails</h3>
+          <p>90% of cold calls go straight to voicemail. You're talking to people who didn't ask for your service.</p>
+        </div>
+        <div class="pain-card">
+          <div class="pain-icon-wrap pain-icon-orange">
+            <i data-lucide="wallet"></i>
+          </div>
+          <h3>Ads Burn Your Budget</h3>
+          <p>Facebook ads cost $5–$50 per click, and most visitors leave without buying. You pay for attention, not customers.</p>
+        </div>
+        <div class="pain-card">
+          <div class="pain-icon-wrap pain-icon-purple">
+            <i data-lucide="clock"></i>
+          </div>
+          <h3>Manual Searching Wastes Time</h3>
+          <p>Scrolling through groups for hours to find leads is exhausting. Your time should go to closing deals, not hunting for them.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SOLUTION ───────────────────────────────────────────────── -->
+    <section class="solution-section">
+      <div class="solution-header">
+        <div class="solution-badge">
+          <i data-lucide="sparkles"></i> The Solution
+        </div>
+        <h2 class="section-title">How We Solve This</h2>
+        <p class="section-subtitle">Instead of chasing customers, let them come to you.</p>
+      </div>
+      <div class="solution-grid">
+        <div class="solution-step">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <h3>Tell Us What You Sell</h3>
+            <p>Enter your service, product, or niche — plumbing, web design, catering, anything.</p>
+          </div>
+          <i data-lucide="arrow-right" class="step-arrow"></i>
+        </div>
+        <div class="solution-step">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <h3>We Scan Facebook Groups</h3>
+            <p>Our engine finds groups where people are actively requesting your exact service.</p>
+          </div>
+          <i data-lucide="arrow-right" class="step-arrow"></i>
+        </div>
+        <div class="solution-step">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <h3>Get Warm Leads Instantly</h3>
+            <p>Receive a list of real people asking for what you offer — with direct links to reach them.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SEARCH PANEL ───────────────────────────────────────────── -->
+    <section class="search-panel" id="search-panel">
+      <div class="panel-glow"></div>
+      <div class="search-panel-inner">
+        <div class="search-header">
+          <div class="search-header-left">
+            <div class="search-badge">
+              <i data-lucide="compass"></i> Start Your Search
+            </div>
+            <h2>What Do You Sell?</h2>
+            <p>Enter your service or product below. We'll scan Facebook groups for people who need exactly what you offer.</p>
+          </div>
+          <div class="search-header-right">
+            <div class="how-it-works">
+              <span class="hiw-step"><span class="hiw-num">1</span> Enter service</span>
+              <span class="hiw-step"><span class="hiw-num">2</span> We scan</span>
+              <span class="hiw-step"><span class="hiw-num">3</span> Get leads</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="scrape-form" class="search-form">
+          <div class="form-row main-row">
+            <label class="field field-search">
+              <span class="field-label">What service or product do you offer?</span>
+              <div class="input-wrapper">
+                <i data-lucide="search" class="input-icon"></i>
+                <input id="search_word" name="search_word" type="text" 
+                       placeholder="e.g. plumbing services, web design, moving company, catering..." required>
+              </div>
+              <span class="field-hint">We'll find Facebook groups where people are asking for this</span>
+            </label>
+          </div>
+
+          <div class="form-row numeric-row">
+            <label class="field field-small">
+              <span class="field-label">How many groups to scan?</span>
+              <div class="input-wrapper">
+                <input id="group_links_number" name="group_links_number" type="number" min="1" max="50" placeholder="5" required>
+              </div>
+              <span class="field-hint">More groups = more potential customers</span>
+            </label>
+
+            <label class="field field-small">
+              <span class="field-label">Leads per group</span>
+              <div class="input-wrapper">
+                <input id="posts_from_each_group" name="posts_from_each_group" type="number" min="1" max="50" placeholder="10" required>
+              </div>
+              <span class="field-hint">Max customer posts to capture from each group</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button id="run-btn" type="submit" class="btn btn-primary btn-lg">
+              <i data-lucide="rocket" class="btn-icon"></i> Start Finding Customers
+            </button>
+            <button id="stop-btn" type="button" class="btn btn-danger" disabled>
+              <i data-lucide="square" class="btn-icon"></i> Stop
+            </button>
+            <button id="results-btn" type="button" class="btn btn-results disabled" disabled>
+              <i data-lucide="users" class="btn-icon"></i> View Leads
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ─── STATUS GRID ────────────────────────────────────────────── -->
+    <section class="status-grid">
+      <article class="panel status-panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <i data-lucide="radio" class="panel-icon"></i>
+            <h2>Lead Generation Status</h2>
+          </div>
+          <span id="customer-state" class="badge badge-idle">Idle</span>
+        </div>
+        <p id="customer-message" class="status-message">Ready to find your next customer. Enter your service above and hit start.</p>
+
+        <div class="progress-container">
+          <div class="progress-info">
+            <span id="progress-text" class="progress-label">Ready</span>
+            <span id="progress-percent" class="progress-value">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel terminal-panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <i data-lucide="scroll-text" class="panel-icon"></i>
+            <h2>Discovery Log</h2>
+          </div>
+          <button id="clear-logs-btn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+        <div class="terminal-wrapper">
+          <pre id="log-output" class="terminal">Initializing lead generation engine...
+Waiting for your search command.</pre>
+        </div>
+      </article>
+    </section>
+
+    <!-- ─── BENEFITS ───────────────────────────────────────────────── -->
+    <section class="benefits-section">
+      <div class="benefits-header">
+        <h2 class="section-title">Why Businesses Choose This</h2>
+        <p class="section-subtitle">Built for real businesses that want real customers, not vanity metrics.</p>
+      </div>
+      <div class="benefits-grid">
+        <div class="benefit-card">
+          <div class="benefit-icon-wrap">
+            <i data-lucide="target"></i>
+          </div>
+          <h3>Warm Leads Only</h3>
+          <p>Every lead is someone who already posted they need your service. No cold outreach required.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="benefit-icon-wrap">
+            <i data-lucide="zap"></i>
+          </div>
+          <h3>Minutes, Not Hours</h3>
+          <p>What takes a human hours of scrolling, our engine does in minutes. Find leads while you focus on closing.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="benefit-icon-wrap">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <h3>100% Private</h3>
+          <p>Your searches stay on your machine. No data sent to third parties. Your business stays your business.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="benefit-icon-wrap">
+            <i data-lucide="trending-up"></i>
+          </div>
+          <h3>Scale Without Hiring</h3>
+          <p>No need for a sales team to hunt for leads. One tool replaces hours of manual prospecting.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── HISTORY ────────────────────────────────────────────────── -->
+    <section class="history-section">
+      <article class="panel history-panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <i data-lucide="folder-open" class="panel-icon"></i>
+            <h2>Your Campaigns</h2>
+          </div>
+          <button id="delete-all-runs-btn" type="button" class="btn btn-ghost btn-sm">Clear History</button>
+        </div>
+        <div id="history-list" class="history-list">
+          <div class="empty-state">
+            <i data-lucide="target" class="empty-icon-lucide"></i>
+            <p class="empty-title">No campaigns yet</p>
+            <p class="empty-subtitle">Start your first lead generation campaign above</p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- ─── FOOTER ───────────────────────────────────────────────────── -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <i data-lucide="target" class="brand-icon-sm"></i>
+        <div>
+          <p class="footer-title">Facebook Customer Finder</p>
+          <p class="footer-subtitle">Smart lead generation for modern businesses</p>
+        </div>
+      </div>
+      <div class="footer-right">
+        <span class="footer-powered">Powered by <strong>Kortix</strong></span>
+        <button id="copy-email-btn" type="button" data-email="kortixdigital@gmail.com" class="footer-email-btn">
+          <i data-lucide="mail" class="btn-icon-inline"></i> Contact
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ─── RESULTS MODAL ────────────────────────────────────────────── -->
+  <div id="results-modal" class="modal-overlay" style="display:none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="users" class="modal-icon"></i>
+          <div>
+            <h2>Your Discovered Leads</h2>
+            <p class="modal-subtitle">Real people actively looking for what you offer</p>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="copy-results-btn" type="button" class="btn btn-primary btn-sm">
+            <i data-lucide="clipboard" class="btn-icon"></i> Copy All Leads
+          </button>
+          <button id="close-modal-btn" type="button" class="btn btn-ghost btn-sm">
+            <i data-lucide="x" class="btn-icon"></i>
+          </button>
+        </div>
+      </div>
+      <div id="modal-copied" class="copied-toast" style="display:none">
+        <i data-lucide="check-circle" class="toast-icon"></i> Leads copied to clipboard!
+      </div>
+      <div id="results-body" class="modal-body">
+        <div class="empty-state">
+          <i data-lucide="inbox" class="empty-icon-lucide"></i>
+          <p class="empty-title">No leads found yet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
