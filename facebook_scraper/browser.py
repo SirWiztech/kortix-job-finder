@@ -63,7 +63,10 @@ class PlaywrightDriver:
         return self._page.content()
 
     def execute_script(self, script: str, *args: Any) -> Any:
-        return self._page.evaluate(script, args)
+        # Playwright's evaluate() doesn't accept 'return' statements directly.
+        # Wrap the script in a function to match Selenium's behavior.
+        wrapped = f"() => {{{script}}}"
+        return self._page.evaluate(wrapped, args)
 
     def find_elements(self, by: str, value: str) -> list[ElementHandle]:
         """Find elements using Selenium-like locators."""
