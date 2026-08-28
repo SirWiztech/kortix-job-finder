@@ -8,14 +8,13 @@ from pathlib import Path
 from urllib.parse import parse_qsl, quote_plus, urlencode, urljoin, urlparse
 
 from bs4 import BeautifulSoup, Tag
-from selenium.common.exceptions import JavascriptException, StaleElementReferenceException, TimeoutException
-from selenium.webdriver.common.by import By
-from selenium.webdriver.remote.webdriver import WebDriver
 
 try:
+    from .browser import By, PlaywrightDriver
     from .config import Settings
     from .models import PostRecord
 except ImportError:  # pragma: no cover
+    from browser import By, PlaywrightDriver
     from config import Settings
     from models import PostRecord
 
@@ -27,7 +26,7 @@ class GroupUnavailableError(RuntimeError):
 
 
 class FacebookScraper:
-    def __init__(self, driver: WebDriver, settings: Settings, wait_seconds: int = 10) -> None:
+    def __init__(self, driver: PlaywrightDriver, settings: Settings, wait_seconds: int = 10) -> None:
         self.driver = driver
         self.settings = settings
         self.wait_seconds = wait_seconds
@@ -56,7 +55,7 @@ class FacebookScraper:
             logger.info("Attempting automatic Facebook login...")
             self._auto_login(fb_email, fb_password)
         else:
-            logger.info("Waiting for manual Facebook login in the opened Chrome window...")
+            logger.info("Waiting for manual Facebook login in the opened browser window...")
             self._wait_for_manual_login()
         self._persist_login_cookies()
         logger.info("Login completed.")
@@ -71,7 +70,6 @@ class FacebookScraper:
 
             email_field = self._find_first_visible(
                 [
-                    (By.NAME, "email"),
                     (By.CSS_SELECTOR, "input[name='email']"),
                 ],
                 timeout=8.0,
@@ -83,7 +81,6 @@ class FacebookScraper:
 
             pass_field = self._find_first_visible(
                 [
-                    (By.NAME, "pass"),
                     (By.CSS_SELECTOR, "input[name='pass']"),
                 ],
                 timeout=5.0,
@@ -96,7 +93,7 @@ class FacebookScraper:
             login_button = self._find_first_visible(
                 [
                     (By.CSS_SELECTOR, "button[name='login']"),
-                    (By.XPATH, "//button[@type='submit']"),
+                    (By.CSS_SELECTOR, "button[type='submit']"),
                     (By.CSS_SELECTOR, "input[type='submit']"),
                 ],
                 timeout=5.0,
@@ -157,7 +154,25 @@ class FacebookScraper:
         cookies_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             cookies = self.driver.get_cookies()
-            cookies_path.write_text(json.dumps(cookies, ensure_ascii=True), encoding="utf-8")
+            # Convert Playwright cookie format to our storage format
+            storage_cookies = []
+            for cookie in cookies:
+                storage_cookie = {
+                    "name": cookie.get("name", ""),
+                    "value": cookie.get("value", ""),
+                    "domain": cookie.get("domain", ""),
+                    "path": cookie.get("path", "/"),
+                }
+                if cookie.get("secure"):
+                    storage_cookie["secure"] = True
+                if cookie.get("httpOnly"):
+                    storage_cookie["httpOnly"] = True
+                if cookie.get("sameSite"):
+                    storage_cookie["sameSite"] = cookie["sameSite"]
+                if cookie.get("expires") and cookie["expires"] > 0:
+                    storage_cookie["expiry"] = cookie["expires"]
+                storage_cookies.append(storage_cookie)
+            cookies_path.write_text(json.dumps(storage_cookies, ensure_ascii=True), encoding="utf-8")
         except Exception:
             logger.debug("Could not persist Facebook cookies.", exc_info=True)
 
@@ -346,11 +361,14 @@ class FacebookScraper:
             )
             for target in toggle_targets:
                 try:
-                    switch = target.find_element(
+                    switches = self.driver.find_elements(
                         By.XPATH,
-                        "./ancestor::*[self::div or self::li][1]//*[(@role='switch' or @aria-checked) and not(@disabled)]",
+                        "//*[self::div or self::li][1]//*[(@role='switch' or @aria-checked) and not(@disabled)]",
                     )
+                    switch = switches[0] if switches else None
                 except Exception:
+                    continue
+                if switch is None:
                     continue
                 state = (switch.get_attribute("aria-checked") or "").lower()
                 if state == "true":
@@ -670,7 +688,7 @@ class FacebookScraper:
                         return element
             time.sleep(0.1)
         if required:
-            raise TimeoutException(f"None of the expected elements became visible: {locators}")
+            raise Exception(f"None of the expected elements became visible: {locators}")
         return None
 
     def _safe_click(self, element) -> None:
@@ -692,7 +710,7 @@ class FacebookScraper:
             try:
                 ready_state = self.driver.execute_script("return document.readyState")
                 current_height = self.driver.execute_script("return document.body ? document.body.scrollHeight : 0")
-            except JavascriptException:
+            except Exception:
                 return
             if ready_state in {"interactive", "complete"} and current_height == last_height:
                 stable_rounds += 1
@@ -793,7 +811,7 @@ class FacebookScraper:
         if any(fragment in current_url for fragment in ("/photo/", "/photos/", "/video", "/videos/", "/watch/", "/reel/")):
             logger.info("Detected media/overlay view. Returning to group feed.")
             try:
-                self.driver.back()
+                self.driver.execute_script("window.history.back();")
                 self._wait_for_page_settle(timeout=0.8)
             except Exception:
                 self.driver.get(group_link)
@@ -897,7 +915,7 @@ class FacebookScraper:
     def _element_is_displayed(self, element) -> bool:
         try:
             return element.is_displayed()
-        except StaleElementReferenceException:
+        except Exception:
             return False
 
     def _wait_for_manual_login(self) -> None:
@@ -906,7 +924,7 @@ class FacebookScraper:
             if self._is_logged_in():
                 return
             time.sleep(0.25)
-        raise TimeoutException("Timed out waiting for manual Facebook login.")
+        raise Exception("Timed out waiting for manual Facebook login.")
 
     def _is_logged_in_fast(self) -> bool:
         current_url = self.driver.current_url.casefold()
@@ -953,6 +971,7 @@ class FacebookScraper:
             "\u05e9\u05db\u05d7\u05ea \u05d0\u05ea \u05d4\u05e1\u05d9\u05e1\u05de\u05d4",
         ]
         return any(marker in normalized_text for marker in markers)
+
 
 class _PublicGroupsToggleFacebookScraper(FacebookScraper):
     def _try_toggle_public_groups(self) -> None:
@@ -1009,8 +1028,11 @@ class _PublicGroupsToggleFacebookScraper(FacebookScraper):
                 if "public groups" not in row_text and "\u05e7\u05d1\u05d5\u05e6\u05d5\u05ea \u05e6\u05d9\u05d1\u05d5\u05e8\u05d9\u05d5\u05ea" not in row_text:
                     continue
                 try:
-                    switch = row.find_element(By.XPATH, ".//*[@role='switch' or @aria-checked or @aria-pressed]")
+                    switches = self.driver.find_elements(By.XPATH, ".//*[@role='switch' or @aria-checked or @aria-pressed]")
+                    switch = switches[0] if switches else None
                 except Exception:
+                    continue
+                if switch is None:
                     continue
                 state = (switch.get_attribute("aria-checked") or switch.get_attribute("aria-pressed") or "").lower()
                 if state == "true":

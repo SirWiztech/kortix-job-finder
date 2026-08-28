@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from .browser import build_driver
+from .browser import build_driver, PlaywrightDriver
 from .config import Settings
 from .scraper import FacebookScraper, GroupUnavailableError
 
@@ -27,12 +27,12 @@ class QueueLogHandler(logging.Handler):
 
 class DriverControl:
     def __init__(self) -> None:
-        self._driver = None
+        self._driver: PlaywrightDriver | None = None
         self._lock = threading.Lock()
         self.stop_requested = False
         self.records: list = []
 
-    def attach_driver(self, driver) -> None:
+    def attach_driver(self, driver: PlaywrightDriver) -> None:
         with self._lock:
             self._driver = driver
 
@@ -70,10 +70,8 @@ def configure_logging(extra_handlers: list[logging.Handler] | None = None) -> No
         root_logger.addHandler(handler)
 
     logging.getLogger("urllib3").setLevel(logging.WARNING)
-    logging.getLogger("selenium").setLevel(logging.ERROR)
+    logging.getLogger("playwright").setLevel(logging.WARNING)
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
-    logging.getLogger("WDM").setLevel(logging.ERROR)
-    logging.getLogger("webdriver_manager").setLevel(logging.ERROR)
 
 
 def run_scraper(settings: Settings, control: DriverControl | None = None) -> int:
@@ -82,7 +80,7 @@ def run_scraper(settings: Settings, control: DriverControl | None = None) -> int
         logger.warning("Run was cancelled before start.")
         return 2
 
-    driver = None
+    driver: PlaywrightDriver | None = None
 
     try:
         driver = build_driver(headless=settings.headless, profile_dir=settings.chrome_profile_dir)

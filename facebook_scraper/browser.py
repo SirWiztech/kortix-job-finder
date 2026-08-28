@@ -2,192 +2,171 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
-import uuid
+import time
 from pathlib import Path
+from typing import Any
 
-from selenium import webdriver
-from selenium.common.exceptions import SessionNotCreatedException, WebDriverException
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
+from playwright.sync_api import sync_playwright, Browser, BrowserContext, Page, Playwright
 
 logger = logging.getLogger(__name__)
 
 
-def build_driver(headless: bool = True, profile_dir: str = ".chrome-profile") -> webdriver.Chrome:
+class ElementHandle:
+    """Wrapper around Playwright ElementHandle to provide Selenium-like API."""
+
+    def __init__(self, page: Page, element: Any) -> None:
+        self._page = page
+        self._element = element
+
+    def click(self) -> None:
+        self._element.click()
+
+    def clear(self) -> None:
+        self._element.fill("")
+
+    def send_keys(self, text: str) -> None:
+        self._element.type(text)
+
+    def is_displayed(self) -> bool:
+        try:
+            return self._element.is_visible()
+        except Exception:
+            return False
+
+    def get_attribute(self, name: str) -> str | None:
+        return self._element.get_attribute(name)
+
+    @property
+    def text(self) -> str:
+        return self._element.inner_text()
+
+
+class PlaywrightDriver:
+    """Playwright-based driver with Selenium-compatible API."""
+
+    def __init__(self, page: Page, playwright: Playwright, browser: Browser, context: BrowserContext) -> None:
+        self._page = page
+        self._playwright = playwright
+        self._browser = browser
+        self._context = context
+        self._cookies: list[dict] = []
+
+    def get(self, url: str) -> None:
+        self._page.goto(url, wait_until="domcontentloaded")
+
+    @property
+    def current_url(self) -> str:
+        return self._page.url
+
+    @property
+    def page_source(self) -> str:
+        return self._page.content()
+
+    def execute_script(self, script: str, *args: Any) -> Any:
+        return self._page.evaluate(script, args)
+
+    def find_elements(self, by: str, value: str) -> list[ElementHandle]:
+        """Find elements using Selenium-like locators."""
+        if by == "css selector":
+            elements = self._page.query_selector_all(value)
+        elif by == "xpath":
+            elements = self._page.query_selector_all(f"xpath={value}")
+        else:
+            elements = []
+        return [ElementHandle(self._page, el) for el in elements]
+
+    def add_cookie(self, cookie: dict) -> None:
+        """Add a cookie to the browser context."""
+        playwright_cookie = {
+            "name": cookie.get("name", ""),
+            "value": cookie.get("value", ""),
+            "domain": cookie.get("domain", ""),
+            "path": cookie.get("path", "/"),
+        }
+        if cookie.get("secure"):
+            playwright_cookie["secure"] = True
+        if cookie.get("httpOnly"):
+            playwright_cookie["httpOnly"] = True
+        same_site = cookie.get("sameSite", "Lax")
+        if same_site in ("Strict", "Lax", "None"):
+            playwright_cookie["sameSite"] = same_site
+        if cookie.get("expiry") is not None:
+            playwright_cookie["expires"] = cookie["expiry"]
+        try:
+            self._context.add_cookies([playwright_cookie])
+        except Exception:
+            pass
+
+    def get_cookies(self) -> list[dict]:
+        """Get all cookies."""
+        return self._context.cookies()
+
+    def quit(self) -> None:
+        """Close browser and cleanup."""
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+        try:
+            self._playwright.stop()
+        except Exception:
+            pass
+
+
+def build_driver(headless: bool = True, profile_dir: str = ".chrome-profile") -> PlaywrightDriver:
+    """Build a Playwright-based driver."""
     remote_url = os.getenv("SELENIUM_REMOTE_URL", "").strip()
     if remote_url:
-        logger.info("Starting Chrome driver...")
-        logger.info("Using remote Selenium server at %s", remote_url)
-        return _start_remote_driver(headless=headless, remote_url=remote_url)
+        logger.info("Using remote Selenium server at %s (not supported with Playwright, using local browser)", remote_url)
 
     profile_path = Path(profile_dir).resolve()
     profile_path.mkdir(parents=True, exist_ok=True)
-    _seed_profile_from_installed_chrome(profile_path)
 
-    logger.info("Starting Chrome driver...")
-    logger.info("Using Chrome profile directory: %s", profile_path)
-    _remove_stale_profile_locks(profile_path)
+    logger.info("Starting Playwright browser...")
+    logger.info("Using profile directory: %s", profile_path)
 
-    try:
-        return _start_driver_with_profile(profile_path, headless=headless)
-    except (SessionNotCreatedException, WebDriverException) as exc:
-        if not _is_devtools_startup_crash(exc):
-            raise
-        logger.warning(
-            "Chrome startup crashed with persistent profile. Retrying with a runtime cloned profile."
-        )
-        fallback_dir = profile_path.parent / f"{profile_path.name}-runtime-{uuid.uuid4().hex[:6]}"
-        _clone_profile_directory(profile_path, fallback_dir)
-        return _start_driver_with_profile(fallback_dir, headless=headless)
-
-
-def _start_driver_with_profile(profile_path: Path, headless: bool) -> webdriver.Chrome:
-    chrome_options = _build_chrome_options(profile_path, headless=headless)
-    service = Service(log_output=os.devnull)
-    return webdriver.Chrome(options=chrome_options, service=service)
-
-
-def _start_remote_driver(headless: bool, remote_url: str) -> webdriver.Remote:
-    chrome_options = _build_chrome_options(None, headless=headless)
-    chrome_options.set_capability("se:timeZone", os.getenv("TZ", "Asia/Jerusalem"))
-    return webdriver.Remote(command_executor=remote_url, options=chrome_options)
-
-
-def _build_chrome_options(profile_path: Path | None, headless: bool) -> Options:
-    chrome_options = Options()
-    chrome_options.add_argument("--ignore-certificate-errors")
-    chrome_options.add_argument("--disable-usb-keyboard-detect")
-    chrome_options.add_argument("--disable-notifications")
-    chrome_options.add_argument("--disable-blink-features=AutomationControlled")
-    chrome_options.add_argument("--disable-logging")
-    chrome_options.add_argument("--log-level=3")
-    chrome_options.add_argument("--silent")
-    chrome_options.add_argument("--lang=he-IL")
-    chrome_options.add_argument("--window-size=1600,1000")
-    chrome_options.add_argument("--remote-debugging-port=0")
-    chrome_options.add_argument("--no-first-run")
-    chrome_options.add_argument("--no-default-browser-check")
-    chrome_options.add_argument("--no-sandbox")
-    chrome_options.add_argument("--disable-dev-shm-usage")
-    if profile_path is not None:
-        chrome_options.add_argument(f"--user-data-dir={profile_path}")
-        chrome_options.add_argument("--profile-directory=Default")
-    chrome_options.page_load_strategy = "eager"
-    chrome_options.add_experimental_option(
-        "prefs",
-        {
-            "credentials_enable_service": False,
-            "profile.password_manager_enabled": False,
-            "autofill.profile_enabled": False,
-            "autofill.credit_card_enabled": False,
-        },
+    playwright = sync_playwright().start()
+    browser = playwright.chromium.launch(
+        headless=headless,
+        args=[
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-gpu",
+            "--disable-blink-features=AutomationControlled",
+            "--disable-notifications",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ],
     )
-    chrome_options.add_experimental_option("excludeSwitches", ["enable-logging"])
-    chrome_options.add_experimental_option("useAutomationExtension", False)
 
-    if headless:
-        chrome_options.add_argument("--headless=new")
-    return chrome_options
+    # Create context with persistent storage for cookies
+    context = browser.new_context(
+        viewport={"width": 1600, "height": 1000},
+        user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        locale="en-US",
+        timezone_id=os.getenv("TZ", "UTC"),
+    )
 
-
-def _is_devtools_startup_crash(exc: Exception) -> bool:
-    message = str(exc)
-    return "DevToolsActivePort file doesn't exist" in message or "Chrome failed to start" in message
-
-
-def _remove_stale_profile_locks(profile_path: Path) -> None:
-    lock_files = ("SingletonLock", "SingletonCookie", "SingletonSocket", "LOCK")
-    for file_name in lock_files:
-        lock_path = profile_path / file_name
-        if not lock_path.exists():
-            continue
+    # Load saved cookies if they exist
+    cookies_file = profile_path / "facebook_cookies.json"
+    if cookies_file.exists():
         try:
-            lock_path.unlink()
-        except OSError:
-            logger.debug("Could not remove stale lock file: %s", lock_path)
+            import json
+            cookies = json.loads(cookies_file.read_text(encoding="utf-8"))
+            if cookies:
+                context.add_cookies(cookies)
+                logger.info("Loaded %d saved cookies.", len(cookies))
+        except Exception as exc:
+            logger.warning("Could not load saved cookies: %s", exc)
+
+    page = context.new_page()
+
+    return PlaywrightDriver(page, playwright, browser, context)
 
 
-def _clone_profile_directory(source: Path, destination: Path) -> None:
-    if destination.exists():
-        shutil.rmtree(destination, ignore_errors=True)
-    destination.mkdir(parents=True, exist_ok=True)
-
-    source_local_state = source / "Local State"
-    if source_local_state.exists():
-        try:
-            shutil.copy2(source_local_state, destination / "Local State")
-        except OSError:
-            logger.debug("Could not copy Local State into fallback profile directory.")
-
-    source_default = source / "Default"
-    destination_default = destination / "Default"
-    if source_default.exists():
-        _copy_profile_tree(source_default, destination_default)
-
-
-def _seed_profile_from_installed_chrome(profile_path: Path) -> None:
-    default_profile = profile_path / "Default"
-    if default_profile.exists() and any(default_profile.iterdir()):
-        return
-
-    local_app_data = os.getenv("LOCALAPPDATA", "").strip()
-    if not local_app_data:
-        return
-
-    source_user_data = Path(local_app_data) / "Google" / "Chrome" / "User Data"
-    source_default = source_user_data / "Default"
-    if not source_default.exists():
-        return
-
-    logger.info("Seeding automation profile from installed Chrome profile.")
-    try:
-        shutil.copy2(source_user_data / "Local State", profile_path / "Local State")
-    except Exception as exc:
-        logger.warning("Could not copy Chrome Local State file: %s", exc)
-    _copy_profile_tree(source_default, default_profile)
-
-
-def _copy_profile_tree(source: Path, destination: Path) -> None:
-    excluded_names = {
-        "Cache",
-        "Code Cache",
-        "Crashpad",
-        "GPUCache",
-        "GrShaderCache",
-        "ShaderCache",
-        "Service Worker",
-        "Session Storage",
-        "Sessions",
-        "Extension Rules",
-        "Extension Scripts",
-        "Extension State",
-        "Blob Storage",
-        "DawnCache",
-    }
-    excluded_suffixes = {".lock", ".tmp"}
-    ignored_exact_names = {"LOCK", "SingletonCookie", "SingletonLock", "SingletonSocket"}
-
-    destination.mkdir(parents=True, exist_ok=True)
-
-    for root, dirs, files in os.walk(source):
-        src_root = Path(root)
-        rel_root = src_root.relative_to(source)
-        dst_root = destination / rel_root
-        dst_root.mkdir(parents=True, exist_ok=True)
-
-        dirs[:] = [d for d in dirs if d not in excluded_names and d not in ignored_exact_names]
-
-        for file_name in files:
-            if file_name in ignored_exact_names:
-                continue
-            if any(file_name.endswith(suffix) for suffix in excluded_suffixes):
-                continue
-            src_file = src_root / file_name
-            dst_file = dst_root / file_name
-            try:
-                shutil.copy2(src_file, dst_file)
-            except PermissionError:
-                logger.debug("Skipping locked Chrome file: %s", src_file)
-            except OSError:
-                logger.debug("Skipping unavailable Chrome file: %s", src_file)
+# Selenium compatibility imports for type hints
+class By:
+    CSS_SELECTOR = "css selector"
+    XPATH = "xpath"
+    NAME = "name"
+    ID = "id"
