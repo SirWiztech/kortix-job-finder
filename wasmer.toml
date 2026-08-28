@@ -1,0 +1,21 @@
+[package]
+name = "sirwiztech/kortix-job-finder"
+version = "0.1.0"
+description = "Facebook Customer Finder - Flask Application"
+
+[dependencies]
+"wasmer/python" = "^3.12.6"
+
+[fs]
+"/app" = "."
+
+[[command]]
+name = "script"
+module = "wasmer/python:python"
+runner = "wasi"
+
+[command.annotations.wasi]
+main-args = [
+    "app.py"
+]
+env = ["PYTHONUNBUFFERED: 1"]

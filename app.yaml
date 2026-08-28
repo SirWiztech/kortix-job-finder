@@ -1,0 +1,9 @@
+kind: wasmer.io/App.v0
+name: kortix-job-finder
+package: sirwiztech/kortix-job-finder@0.1.0
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+cli_args:
+  - app.py
